@@ -1,0 +1,5 @@
+model,balanced AUC,balanced val loss,balanced accuracy,accuracy,recall,specificity,auc,"specificity (square normals, 249)","specificity (wide normals, 24)"
+final model of section 5,0.9958,0.0984,0.9607,0.9779,0.9792,0.9744,0.9983,0.9799,0.9167
+A_shape_weights,0.9958,0.0871,0.9686,0.9636,0.9558,0.9853,0.9966,0.9839,1.0
+B_augmentation,0.9913,0.1253,0.9405,0.9626,0.9649,0.956,0.9958,0.9639,0.875
+C_weights_and_augmentation,0.9882,0.1561,0.9358,0.9425,0.9351,0.9634,0.9917,0.9679,0.9167

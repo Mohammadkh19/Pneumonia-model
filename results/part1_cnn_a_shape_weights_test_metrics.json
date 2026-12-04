@@ -1,0 +1,11 @@
+{
+  "model": "part1_cnn_a_shape_weights",
+  "accuracy": 0.7964743589743589,
+  "precision": 0.7645875251509054,
+  "recall": 0.9743589743589743,
+  "specificity": 0.5,
+  "f1": 0.8568207440811725,
+  "auc": 0.9038680692526847,
+  "threshold": 0.5,
+  "n_test": 624
+}

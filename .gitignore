@@ -1,0 +1,13 @@
+# environment and data (never commit these)
+.venv/
+data/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*_backup*.ipynb
+
+# big files: only the weights of the web app are kept (through Git LFS, see .gitattributes)
+results/models/
+*.pt
+*.pth
+!app/models/*.pt

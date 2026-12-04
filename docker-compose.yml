@@ -1,0 +1,22 @@
+# One command for each thing to run (CPU only, works on any computer with Docker).
+#
+#   docker compose up --build app                       -> web page on http://localhost:8000
+#   docker compose --profile notebook up --build notebook   -> Jupyter on http://127.0.0.1:8888 (link with token in the terminal)
+#
+# For the GPU notebook use the commands in the Dockerfile at the root instead.
+services:
+  app:
+    build: ./app
+    ports:
+      - "8000:8000"
+
+  notebook:
+    profiles: ["notebook"]
+    build:
+      context: .
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cpu
+    ports:
+      - "8888:8888"
+    volumes:
+      - .:/workspace

@@ -1,0 +1,83 @@
+# Pneumonia detection from chest X-rays (MIAI 504, project 13)
+
+By Mohammad Khashab and Ali Rhayem.
+
+- Part 1: CNN from scratch (`part1_cnn_from_scratch.ipynb`, summary in `part1_summary.md`)
+- Part 2: transfer learning with ResNet50 (`part2_transfer_learning.ipynb`)
+- A web page that runs the Part 2 model (`app/`)
+
+This is a course project, not a medical tool.
+
+## What is in the repository
+
+| Path | What |
+|---|---|
+| `part1_*`, `part2_transfer_learning.ipynb` | the notebooks, with outputs |
+| `splits/` | the train / val / test split used by both parts (do not change) |
+| `results/` | metrics and predictions of both parts |
+| `app/` | the web app (FastAPI) and its weights `app/models/part2_resnet50_tuned_aug.pt` |
+| `Dockerfile`, `docker-compose.yml` | notebooks and web app in Docker |
+| `README.txt` | notes of Part 1 (conventions shared by both parts) |
+
+The dataset (about 2 GB) and the other weights are not in the repository.
+
+## Get the code
+
+Install [Git](https://git-scm.com) (it includes Git LFS) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), then:
+
+```
+git lfs install
+git clone <URL of the repository>
+cd <folder>
+```
+Check that `app/models/part2_resnet50_tuned_aug.pt` is about 94 MB. If it is a few lines of text, run `git lfs pull`.
+
+## Test 1: the web page (5 minutes, no dataset needed)
+
+```
+docker compose up --build app
+```
+Open http://localhost:8000, drop a chest X-ray and press "Analyse image". The first build downloads about 1 GB.
+Any chest X-ray works (for example some images from the Kaggle dataset below). Stop with Ctrl+C.
+
+Health check: http://localhost:8000/health must show `"status": "ok"`.
+
+## Test 2: the notebooks
+
+Option A, Docker (CPU, slow for training):
+```
+docker compose --profile notebook up --build notebook
+```
+Open the `http://127.0.0.1:8888/?token=...` link printed in the terminal.
+
+Option B, your own Python 3.14 (GPU recommended):
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+jupyter notebook
+```
+The notebooks download the dataset by themselves into `data/chest_xray` if it is missing
+([Kaggle page](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)).
+Training the whole of Part 2 takes a long time. To only see the results, run the setup cells, the helpers of section 2
+and section 5, which load the saved models.
+
+## Test 3: the web app gives the same numbers as the notebook
+
+With the dataset in `data/` and the venv active:
+```
+pip install -r app\requirements.txt
+python app\check_app.py
+```
+It must end with `OK`. It needs `results/models/part2_resnet50_tuned_aug.pt` or the copy in `app/models/`.
+
+## Results (test set)
+
+See `results/part1_*_test_metrics.json` and `results/part2_*_test_metrics.json`, and the last section of each notebook.
+Validation accuracy is about 98% for both parts but the test accuracy is lower, because the test images come from a
+different source. This is explained in the notebooks.
+
+## Deploy
+
+See `app/README.md`. The image reads the port from `$PORT`.

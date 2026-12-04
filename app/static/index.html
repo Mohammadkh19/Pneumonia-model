@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chest X-ray analysis</title>
+<script>
+  // theme and language are set before the page is drawn, so there is no flash
+  (function () {
+    var theme = null, lang = null;
+    try { theme = localStorage.getItem("theme"); lang = localStorage.getItem("lang"); } catch (e) {}
+    if (theme !== "light" && theme !== "dark") theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    if (lang !== "ar" && lang !== "en") lang = (navigator.language || "").toLowerCase().indexOf("ar") === 0 ? "ar" : "en";
+    var h = document.documentElement;
+    h.setAttribute("data-theme", theme); h.lang = lang; h.dir = lang === "ar" ? "rtl" : "ltr";
+  })();
+</script>
+<style>
+  :root {
+    --font: "Segoe UI Variable Text", "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Sans", system-ui, -apple-system, Roboto, sans-serif;
+    --beam: #7fe3da;
+    /* light theme */
+    --bg: #eaf0f4; --surface: #ffffff; --ink: #0f2230; --muted: #4f6372; --rule: #d2dde5;
+    --bar: #0e2a3b; --bar-ink: #eaf4f8; --bar-rule: rgba(255,255,255,.22);
+    --accent: #0b7f86; --on-accent: #ffffff;
+    --ok: #0e7a59; --ok-bg: #dcf2e8; --warn: #b4440c; --warn-bg: #fde8da; --err: #a12a2a; --err-bg: #fbe5e5;
+    --note-bg: #fff2cf; --note-ink: #5a4100; --note-edge: #d99a00; --film: #04070a; --film-edge: #17222b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0a1620; --surface: #0f2230; --ink: #e7f1f6; --muted: #93a9b8; --rule: #1f3a4d;
+    --bar: #07111a; --bar-ink: #e7f1f6; --bar-rule: rgba(255,255,255,.16);
+    --accent: #3cc6bb; --on-accent: #04211f;
+    --ok: #55d6a6; --ok-bg: #0f3226; --warn: #ff9f64; --warn-bg: #3a2113; --err: #ff9d9d; --err-bg: #2b1517;
+    --note-bg: #2a2210; --note-ink: #f3dfae; --note-edge: #e0a100; --film: #020508; --film-edge: #1a2c3a;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.55; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .shell { max-width: 1040px; margin: 0 auto; padding: 16px 20px 48px; }
+
+  /* ---- top bar, full width ---- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; background: var(--bar); color: var(--bar-ink); border-radius: 6px; margin-bottom: 22px; }
+  h1 { margin: 0; font-size: 1.15rem; font-weight: 650; display: flex; align-items: center; gap: 12px; }
+  h1 svg { width: 24px; height: 24px; stroke: var(--beam); fill: none; stroke-width: 1.8; stroke-linecap: round; flex: none; }
+  .tools { display: flex; gap: 8px; }
+  .tbtn { font: inherit; font-size: .88rem; color: var(--bar-ink); background: transparent; border: 1px solid var(--bar-rule); border-radius: 4px;
+          padding: 6px 12px; cursor: pointer; min-height: 34px; display: inline-flex; align-items: center; gap: 8px; }
+  .tbtn:hover { border-color: var(--bar-ink); }
+  .tbtn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+
+  /* ---- full-width layout ---- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; align-items: start; }
+  .credit { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--rule); text-align: center; font-size: 13px; color: var(--muted); }
+  .credit bdi { color: var(--ink); font-weight: 600; }
+  .credit .sep { margin: 0 6px; opacity: .5; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .shell { padding: 12px 12px 32px; } }
+
+  /* ---- film ---- */
+  .film { position: relative; aspect-ratio: 1 / 1.05; background: var(--film); border: 1px solid var(--film-edge); border-radius: 4px; overflow: hidden; }
+  .film::before, .film::after { content: ""; position: absolute; pointer-events: none; z-index: 3; }
+  .film::before { inset-block: 0; inset-inline-start: 0; width: 9px; background: repeating-linear-gradient(to bottom, rgba(170,200,215,.4) 0 1px, transparent 1px 18px); }
+  .film::after { inset-inline: 0; bottom: 0; height: 9px; background: repeating-linear-gradient(to right, rgba(170,200,215,.4) 0 1px, transparent 1px 18px); }
+  .crop { position: absolute; width: 22px; height: 22px; z-index: 3; pointer-events: none; border: 0 solid rgba(127,227,218,.7); }
+  .crop.a { top: 12px; inset-inline-start: 20px; border-top-width: 1px; border-inline-start-width: 1px; }
+  .crop.b { top: 12px; inset-inline-end: 12px; border-top-width: 1px; border-inline-end-width: 1px; }
+  .crop.c { bottom: 20px; inset-inline-start: 20px; border-bottom-width: 1px; border-inline-start-width: 1px; }
+  .crop.d { bottom: 20px; inset-inline-end: 12px; border-bottom-width: 1px; border-inline-end-width: 1px; }
+
+  .drop { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+          padding: 24px; text-align: center; color: #9fb8c4; cursor: pointer; }
+  .drop.over { background: rgba(127,227,218,.10); }
+  .drop svg { width: 44px; height: 44px; stroke: var(--beam); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .drop strong { color: #e8f3f7; font-weight: 600; font-size: 1.05rem; }
+  .drop small { font-size: .88rem; }
+
+  #preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; transition: filter .3s; }
+  .film.has-image #preview { display: block; }
+  .film.has-image .drop { display: none; }
+  .film.scanning #preview { filter: brightness(.8) contrast(1.06); }
+
+  .mesh { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background-image: linear-gradient(rgba(127,227,218,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(127,227,218,.09) 1px, transparent 1px);
+    background-size: 10% 12.5%; }
+  .beam { position: absolute; inset-inline: 0; top: 0; height: 2px; z-index: 2; pointer-events: none; opacity: 0; background: var(--beam); }
+  .beam::before { content: ""; position: absolute; inset-inline: 0; bottom: 2px; height: 64px; background: linear-gradient(to bottom, transparent, rgba(127,227,218,.22)); }
+  .film.scanning .mesh { opacity: 1; }
+  .film.scanning .beam { opacity: 1; animation: sweep 1.7s ease-in-out infinite alternate; }
+  @keyframes sweep { from { top: 0; } to { top: calc(100% - 2px); } }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .btn { font: inherit; border-radius: 4px; padding: 10px 20px; cursor: pointer; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); min-height: 44px; }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; flex: 1 1 200px; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---- report panel ---- */
+  .report { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 26px 26px 22px; }
+  h2 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 650; }
+  .report p { margin: 0 0 10px; color: var(--muted); font-size: .95rem; }
+  .state { display: none; min-height: 200px; }
+  .state.on { display: block; }
+
+  .progress { height: 4px; background: var(--rule); position: relative; overflow: hidden; margin: 14px 0 18px; border-radius: 2px; }
+  .progress::before { content: ""; position: absolute; top: 0; bottom: 0; width: 34%; background: var(--accent); border-radius: 2px; animation: slide 1.15s ease-in-out infinite; }
+  @keyframes slide { from { inset-inline-start: -34%; } to { inset-inline-start: 100%; } }
+
+  ul.steps { list-style: none; margin: 0; padding: 0; }
+  ul.steps li { display: flex; align-items: center; gap: 12px; padding: 6px 0; color: var(--muted); opacity: .65; font-size: .95rem; transition: opacity .2s, color .2s; }
+  ul.steps li::before { content: ""; flex: none; width: 15px; height: 15px; border: 1.5px solid var(--muted); border-radius: 50%; }
+  ul.steps li.active { opacity: 1; color: var(--ink); font-weight: 600; }
+  ul.steps li.active::before { border-color: var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; }
+  ul.steps li.done { opacity: 1; }
+  ul.steps li.done::before { content: "\2713"; border-color: var(--ok); background: var(--ok); color: var(--surface); font-size: 10px; line-height: 12px; text-align: center; font-weight: 700; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .reading { font-size: .92rem; color: var(--muted); }
+  .value { font-size: 4rem; font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .value small { font-size: 1.5rem; color: var(--muted); margin-inline-start: 2px; }
+  .value.ok { color: var(--ok); } .value.warn { color: var(--warn); }
+  .verdict { display: inline-block; font-size: 1rem; font-weight: 650; margin: 6px 0 16px; padding: 7px 14px; border-radius: 4px; }
+  .verdict.ok { color: var(--ok); background: var(--ok-bg); } .verdict.warn { color: var(--warn); background: var(--warn-bg); }
+  .gauge { position: relative; height: 8px; background: var(--rule); margin: 10px 0 6px; border-radius: 4px; }
+  .gauge .fill { position: absolute; inset-block: 0; inset-inline-start: 0; width: 0; border-radius: 4px; transition: width .7s cubic-bezier(.2,.7,.2,1); }
+  .gauge .tick { position: absolute; top: -5px; bottom: -5px; inset-inline-start: 50%; width: 2px; background: var(--ink); border-radius: 1px; }
+  .scale { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+
+  .errbox { background: var(--err-bg); color: var(--err); border-inline-start: 4px solid var(--err); border-radius: 3px; padding: 12px 14px; font-size: .95rem; }
+
+  dl.facts { margin: 20px 0 0; border-top: 1px solid var(--rule); }
+  dl.facts div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: .9rem; }
+  dl.facts dt { color: var(--muted); flex: none; }
+  dl.facts dd { margin: 0; text-align: end; overflow-wrap: anywhere; font-weight: 500; }
+  .caution { margin-top: 18px; font-size: .88rem; color: var(--muted); background: var(--warn-bg); border-radius: 4px; padding: 12px 14px; }
+  .caution strong { color: var(--warn); font-weight: 700; }
+  .caution p { margin: 4px 0 0; font-size: .88rem; color: var(--ink); opacity: .85; }
+  .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .film.scanning .beam { animation: none; top: 40%; }
+    .progress::before { animation: none; width: 100%; opacity: .5; }
+    ul.steps li.active::before { animation: none; border-top-color: var(--accent); }
+    .gauge .fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M8 12h8M12 8v8"/></svg><span data-i18n="title">Chest X-ray analysis</span></h1>
+    <div class="tools">
+      <button class="tbtn" id="langBtn" type="button" lang="ar">عربي</button>
+      <button class="tbtn" id="themeBtn" type="button" data-i18n-aria="theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span id="themeLabel"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="viewer" aria-labelledby="vh">
+      <h2 id="vh" hidden data-i18n="viewer">X-ray viewer</h2>
+      <div class="film" id="film">
+        <span class="crop a"></span><span class="crop b"></span><span class="crop c"></span><span class="crop d"></span>
+        <div class="drop" id="drop" role="button" tabindex="0" data-i18n-aria="chooseAria">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 33V11M15 20l9-9 9 9M8 36v3a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-3"/></svg>
+          <strong data-i18n="dropTitle">Drop a chest X-ray here</strong>
+          <small data-i18n="dropSub">or click to choose a file. JPEG or PNG, up to 10 MB.</small>
+        </div>
+        <img id="preview" alt="">
+        <div class="mesh"></div>
+        <div class="beam"></div>
+      </div>
+      <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+      <div class="controls">
+        <button id="go" class="btn primary" type="button" disabled data-i18n="analyse">Analyse image</button>
+        <button id="clear" class="btn" type="button" disabled data-i18n="remove">Remove image</button>
+      </div>
+    </section>
+
+    <section class="report" aria-live="polite">
+      <div class="state on" id="s-idle">
+        <h2 data-i18n="outputTitle">Model output</h2>
+        <p data-i18n="idle1">Choose a frontal chest X-ray to get the model's estimate of the probability of pneumonia.</p>
+        <p data-i18n="idle2">The image is read in memory, analysed and discarded. Nothing is stored.</p>
+      </div>
+
+      <div class="state" id="s-busy">
+        <h2 data-i18n="busyTitle">Analysing the image</h2>
+        <p style="margin:0" data-i18n="busySub">This usually takes a few seconds.</p>
+        <div class="progress" role="progressbar" aria-busy="true"></div>
+        <ul class="steps" id="steps">
+          <li data-i18n="step1">Reading the image</li>
+          <li data-i18n="step2">Cropping to the central square</li>
+          <li data-i18n="step3">Normalizing the pixels</li>
+          <li data-i18n="step4">Running the ResNet50 model</li>
+          <li data-i18n="step5">Computing the probability</li>
+        </ul>
+      </div>
+
+      <div class="state" id="s-result">
+        <div class="reading" data-i18n="reading">Probability of pneumonia</div>
+        <div class="value" id="valueBox"><span class="ltr"><span id="num">0</span><small>%</small></span></div>
+        <div class="verdict" id="verdict"></div>
+        <div class="gauge"><div class="fill" id="fill"></div><div class="tick"></div></div>
+        <div class="scale"><span class="ltr">0%</span><span data-i18n="threshold">50% threshold</span><span class="ltr">100%</span></div>
+      </div>
+
+      <div class="state" id="s-error"><div class="errbox" id="errText" role="alert"></div></div>
+
+      <dl class="facts">
+        <div><dt data-i18n="fImage">Image</dt><dd id="fImage" dir="auto">-</dd></div>
+        <div><dt data-i18n="fModel">Model</dt><dd id="fModel" dir="ltr">-</dd></div>
+        <div><dt data-i18n="fInput">Input</dt><dd data-i18n="fInputV">Central square crop, 224 px</dd></div>
+      </dl>
+
+      <div class="caution">
+        <strong data-i18n="cautionT">Not for clinical use.</strong>
+        <p data-i18n="cautionB">This is a student project. The result is not a diagnosis and must not guide any medical decision. On the project's test set the model was wrong on about 8% of the images, mostly normal X-rays flagged as pneumonia. It was trained on children's X-rays from one hospital, so other images can give wrong results.</p>
+      </div>
+    </section>
+  </div>
+  <footer class="credit"><span data-i18n="credit">Built by</span> <bdi>Mohammad Khashab</bdi> &amp; <bdi>Ali Rhayem</bdi> <span class="sep">|</span> <span data-i18n="course">MLAI 504</span></footer>
+</div>
+
+<script>
+  const T = {
+    en: {
+      title: "Chest X-ray analysis", viewer: "X-ray viewer",
+      dropTitle: "Drop a chest X-ray here", dropSub: "or click to choose a file. JPEG or PNG, up to 10 MB.",
+      chooseAria: "Choose a chest X-ray image", analyse: "Analyse image", remove: "Remove image", credit: "Built by", course: "MLAI 504 course project",
+      outputTitle: "Model output",
+      idle1: "Choose a frontal chest X-ray to get the model's estimate of the probability of pneumonia.",
+      idle2: "The image is read in memory, analysed and discarded. Nothing is stored.",
+      busyTitle: "Analysing the image", busySub: "This usually takes a few seconds.",
+      step1: "Reading the image", step2: "Cropping to the central square", step3: "Normalizing the pixels",
+      step4: "Running the ResNet50 model", step5: "Computing the probability",
+      reading: "Probability of pneumonia", threshold: "50% threshold",
+      vPos: "The model leans towards pneumonia.", vNeg: "The model leans towards normal.",
+      fImage: "Image", fModel: "Model", fInput: "Input", fInputV: "Central square crop, 224 px",
+      cautionT: "Not for clinical use.",
+      cautionB: "This is a student project. The result is not a diagnosis and must not guide any medical decision. On the project's test set the model was wrong on about 8% of the images, mostly normal X-rays flagged as pneumonia. It was trained on children's X-rays from one hospital, so other images can give wrong results.",
+      theme: "Change theme", light: "Light", dark: "Dark", langBtn: "عربي",
+      eType: "That file is not a JPEG or PNG image. Choose another file.",
+      eSize: "That file is larger than 10 MB. Choose a smaller image.",
+      eBad: "This file is not a readable image. Use a JPEG or PNG.",
+      eNet: "The server cannot be reached. Check the connection and try again.",
+      eGen: "The analysis failed. Try again.",
+      none: "-"
+    },
+    ar: {
+      title: "تحليل صورة الأشعة السينية للصدر", viewer: "عارض الأشعة",
+      dropTitle: "اسحب صورة أشعة الصدر إلى هنا", dropSub: "أو اضغط لاختيار ملف. صيغة JPEG أو PNG، حتى 10 ميغابايت.",
+      chooseAria: "اختيار صورة أشعة سينية للصدر", analyse: "تحليل الصورة", remove: "إزالة الصورة", credit: "إعداد", course: "مشروع مقرر MLAI 504",
+      outputTitle: "نتيجة النموذج",
+      idle1: "اختر صورة أشعة سينية أمامية للصدر لتحصل على تقدير النموذج لاحتمال الإصابة بالالتهاب الرئوي.",
+      idle2: "تُقرأ الصورة في الذاكرة وتُحلَّل ثم تُحذف. لا يُحفظ أي شيء.",
+      busyTitle: "جارٍ تحليل الصورة", busySub: "يستغرق هذا عادةً بضع ثوانٍ.",
+      step1: "قراءة الصورة", step2: "اقتصاص المربع المركزي", step3: "تطبيع قيم البكسل",
+      step4: "تشغيل نموذج ResNet50", step5: "حساب الاحتمال",
+      reading: "احتمال الإصابة بالالتهاب الرئوي", threshold: "الحدّ 50%",
+      vPos: "يميل النموذج إلى وجود التهاب رئوي.", vNeg: "يميل النموذج إلى أن الصورة طبيعية.",
+      fImage: "الصورة", fModel: "النموذج", fInput: "المدخلات", fInputV: "اقتصاص مربع مركزي، 224 بكسل",
+      cautionT: "غير مخصص للاستخدام السريري.",
+      cautionB: "هذا مشروع دراسي. النتيجة ليست تشخيصًا ولا يجوز الاعتماد عليها في أي قرار طبي. على مجموعة الاختبار الخاصة بالمشروع أخطأ النموذج في نحو 8% من الصور، وغالبًا باعتبار صور طبيعية التهابًا رئويًا. وقد تدرّب على صور أشعة صدر لأطفال من مستشفى واحد، لذلك قد تكون النتائج خاطئة مع صور أخرى.",
+      theme: "تبديل المظهر", light: "فاتح", dark: "داكن", langBtn: "English",
+      eType: "هذا الملف ليس صورة JPEG أو PNG. اختر ملفًا آخر.",
+      eSize: "حجم الملف أكبر من 10 ميغابايت. اختر صورة أصغر.",
+      eBad: "هذا الملف ليس صورة قابلة للقراءة. استخدم صورة JPEG أو PNG.",
+      eNet: "تعذّر الوصول إلى الخادم. تحقق من الاتصال وحاول مرة أخرى.",
+      eGen: "فشل التحليل. حاول مرة أخرى.",
+      none: "-"
+    }
+  };
+
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement;
+  const film = $("film"), drop = $("drop"), input = $("file"), preview = $("preview"), go = $("go"), clear = $("clear");
+  const states = ["idle", "busy", "result", "error"];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const MIN_MS = 2200;                       // keeps the analysis animation visible long enough to read
+  const view = { state: "idle", result: null, errKey: null, model: null, file: null };
+  let chosen = null, busy = false;
+
+  const lang = () => root.lang;
+  const t = k => T[lang()][k];
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  function showState(name) { view.state = name; states.forEach(s => $("s-" + s).classList.toggle("on", s === name)); }
+
+  function renderText() {
+    document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    $("langBtn").textContent = t("langBtn");
+    const dark = root.getAttribute("data-theme") === "dark";
+    $("themeLabel").textContent = dark ? t("light") : t("dark");        // the button names the theme it switches to
+    $("themeIcon").setAttribute("d", dark
+      ? "M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"
+      : "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z");
+    // parts that depend on the current result / file
+    $("fImage").textContent = view.file ? view.file.name + " (" + (view.file.size / 1024).toFixed(0) + " KB)" : t("none");
+    $("fModel").textContent = view.model || t("none");
+    if (view.errKey) $("errText").textContent = t(view.errKey);
+    if (view.result) {
+      const positive = view.result.label === "PNEUMONIA";
+      $("verdict").textContent = positive ? t("vPos") : t("vNeg");
+    }
+    preview.alt = view.file ? view.file.name : "";
+  }
+
+  function setLang(l) {
+    root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr"; save("lang", l); renderText();
+  }
+  function setTheme(m) { root.setAttribute("data-theme", m); save("theme", m); renderText(); }
+  $("langBtn").addEventListener("click", () => setLang(lang() === "ar" ? "en" : "ar"));
+  $("themeBtn").addEventListener("click", () => setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+  function fail(key) { view.errKey = key; view.result = null; $("errText").textContent = t(key); showState("error"); }
+
+  fetch("/health").then(r => r.ok ? r.json() : Promise.reject()).then(d => { view.model = d.model; renderText(); }).catch(() => {});
+
+  function choose(file) {
+    if (busy || !file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type)) { fail("eType"); return; }
+    if (file.size > 10 * 1024 * 1024) { fail("eSize"); return; }
+    chosen = file; view.file = file; view.errKey = null; view.result = null;
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(file);
+    film.classList.add("has-image");
+    go.disabled = false; clear.disabled = false;
+    showState("idle"); renderText();
+  }
+  function reset() {
+    if (busy) return;
+    chosen = null; view.file = null; view.result = null; view.errKey = null; input.value = "";
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.removeAttribute("src");
+    film.classList.remove("has-image");
+    go.disabled = true; clear.disabled = true;
+    showState("idle"); renderText();
+  }
+
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  input.addEventListener("change", () => choose(input.files[0]));
+  ["dragenter", "dragover"].forEach(ev => film.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => film.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  film.addEventListener("drop", e => choose(e.dataTransfer.files[0]));
+  clear.addEventListener("click", reset);
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStep = (items, active) => items.forEach((li, i) => { li.className = i < active ? "done" : i === active ? "active" : ""; });
+
+  async function analyse() {
+    if (!chosen || busy) return;
+    busy = true; go.disabled = true; clear.disabled = true;
+    const items = [...document.querySelectorAll("#steps li")];
+    let step = 0; setStep(items, step);
+    showState("busy"); film.classList.add("scanning");
+    const timer = setInterval(() => { if (step < items.length - 1) setStep(items, ++step); }, 520);   // waits on the model step until the answer arrives
+
+    const started = Date.now();
+    let data = null, errKey = null;
+    try {
+      const body = new FormData(); body.append("file", chosen);
+      const res = await fetch("/predict", { method: "POST", body });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) errKey = res.status === 413 ? "eSize" : res.status === 400 ? "eBad" : "eGen";
+      else data = json;
+    } catch (e) { errKey = "eNet"; }
+
+    await sleep(Math.max(0, MIN_MS - (Date.now() - started)));
+    clearInterval(timer);
+    if (!errKey) { setStep(items, items.length); await sleep(350); }
+    film.classList.remove("scanning");
+    busy = false; go.disabled = false; clear.disabled = false;
+    if (errKey) { fail(errKey); return; }
+    showResult(data);
+  }
+
+  function showResult(d) {
+    view.result = d; view.errKey = null; if (d.model) view.model = d.model;
+    const pct = d.probability_pneumonia * 100, positive = d.label === "PNEUMONIA";
+    $("verdict").className = "verdict " + (positive ? "warn" : "ok");
+    $("valueBox").className = "value " + (positive ? "warn" : "ok");
+    const fill = $("fill"); fill.style.background = positive ? "var(--warn)" : "var(--ok)"; fill.style.width = "0";
+    renderText(); showState("result");
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct.toFixed(1) + "%"; }));
+    const num = $("num");
+    if (reduce) { num.textContent = pct.toFixed(1); return; }
+    const t0 = performance.now(), dur = 800;
+    (function tick(now) {
+      const k = Math.min(1, (now - t0) / dur), eased = 1 - Math.pow(1 - k, 3);
+      num.textContent = (pct * eased).toFixed(1);
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  go.addEventListener("click", analyse);
+  renderText();
+</script>
+</body>
+</html>
