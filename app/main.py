@@ -88,6 +88,49 @@ def build_model(path, kind="resnet"):
     return m.eval()
 
 
+def resnet_features(net, x):
+    """The 2048 numbers before the last layer (same steps as the forward of torchvision's ResNet)."""
+    x = net.maxpool(net.relu(net.bn1(net.conv1(x))))
+    x = net.layer4(net.layer3(net.layer2(net.layer1(x))))
+    return torch.flatten(net.avgpool(x), 1)
+
+
+def load_ood_stats():
+    """Statistics made by make_ood_stats.py (None if the file is not there: only the simple checks are used)."""
+    for path in (BASE_DIR / "models" / "ood_stats.npz", BASE_DIR / "ood_stats.npz"):
+        if path.is_file():
+            d = np.load(path)
+            return {"model": str(d["model"]), "mean": d["mean"], "components": d["components"],
+                    "eig": d["eig"], "threshold": float(d["threshold"])}
+    return None
+
+
+def ood_score(stats, feat):
+    """Mahalanobis distance (divided by the number of directions) of the features from the training images."""
+    z = (feat.numpy()[0] - stats["mean"]) @ stats["components"].T
+    return float(((z ** 2) / stats["eig"]).sum() / len(stats["eig"]))
+
+
+def check_image(img):
+    """Cheap checks that the upload looks like a chest X-ray of the dataset. Returns a list of reasons (empty = looks fine).
+    Limits come from the exploration of the dataset in the part 1 notebook: smallest side 127 px, mean brightness
+    between 0.23 and 0.87, X-rays are gray. It cannot catch everything (a gray photo of another body part passes)."""
+    reasons = []
+    if min(img.size) < 100:
+        reasons.append("small")
+    thumb = img.convert("RGB")
+    thumb.thumbnail((256, 256))
+    rgb = np.asarray(thumb, dtype=np.float32)
+    if (rgb.max(axis=2) - rgb.min(axis=2)).mean() > 15:           # mean colour spread, 0 for a gray image
+        reasons.append("color")
+    brightness = rgb.mean() / 255.0
+    if brightness < 0.20:
+        reasons.append("dark")
+    elif brightness > 0.85:
+        reasons.append("bright")
+    return reasons
+
+
 def center_square(img):
     """Keeps the central square of the image (same function as the notebook)."""
     w, h = img.size
@@ -119,6 +162,7 @@ async def lifespan(app):
             print(f"warning: weights of {spec['name']} not found, this model is skipped")
             continue
         app.state.models.append({**spec, "net": build_model(path, spec["kind"])})
+    app.state.ood = load_ood_stats()
     if not app.state.models:
         raise RuntimeError("no weights found: put the .pt files of part 2 in app/models/ (see README.md)")
     yield
@@ -149,10 +193,19 @@ def predict(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="This file is not a readable image (use a JPEG or PNG).")
 
     inputs = {"resnet": preprocess(img), "cnn": preprocess_part1(img)}
-    results = []
+    results, warnings, ood = [], check_image(img), None
     with torch.no_grad():
         for m in app.state.models:
-            prob = torch.sigmoid(m["net"](inputs[m["kind"]]).squeeze()).item()
+            if m["kind"] == "resnet":
+                feat = resnet_features(m["net"], inputs["resnet"])
+                logit = m["net"].fc(feat)
+                if app.state.ood and app.state.ood["model"] == m["name"]:
+                    ood = ood_score(app.state.ood, feat)
+                    if ood > app.state.ood["threshold"]:
+                        warnings.append("features")
+            else:
+                logit = m["net"](inputs["cnn"])
+            prob = torch.sigmoid(logit.squeeze()).item()
             results.append({
                 "id": m["id"],
                 "model": m["name"],
@@ -164,6 +217,8 @@ def predict(file: UploadFile = File(...)):
     return {
         "results": results,
         "agree": len({r["label"] for r in results}) == 1,
+        "warnings": warnings,
+        "ood_score": None if ood is None else round(ood, 2),
         "threshold": THRESHOLD,
         "disclaimer": DISCLAIMER,
     }

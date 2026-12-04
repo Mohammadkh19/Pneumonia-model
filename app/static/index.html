@@ -139,6 +139,8 @@
   .card .value small { font-size: 1.1rem; }
   .card .verdict { margin: 0; font-size: .9rem; padding: 6px 12px; }
   .card .gauge { margin: 8px 0 5px; }
+  .oodwarn { margin-bottom: 12px; padding: 11px 14px; border-radius: 4px; font-size: .92rem; font-weight: 600; background: var(--warn-bg); color: var(--warn); border-inline-start: 4px solid var(--warn); }
+  .cards.dim { opacity: .5; }
   .agree { margin-top: 12px; padding: 10px 14px; border-radius: 4px; font-size: .92rem; font-weight: 600; border: 1px solid var(--rule); border-inline-start-width: 4px; }
   .agree.same { border-inline-start-color: var(--ok); }
   .agree.diff { border-inline-start-color: var(--warn); }
@@ -216,6 +218,7 @@
       </div>
 
       <div class="state" id="s-result">
+        <div class="oodwarn" id="oodWarn" role="alert" hidden></div>
         <div class="cards" id="cards"></div>
         <div class="agree" id="agree"></div>
       </div>
@@ -254,6 +257,9 @@
       n_augmented: "Part 2: ResNet50, augmented", s_augmented: "Transfer learning, strong acquisition augmentation",
       acc: "Test accuracy", same: "All the models give the same answer.", diff: "The models disagree on this image.",
       pn: "Pneumonia", nm: "Normal",
+      oodMsg: "This image does not look like a chest X-ray: {r}. The results may be meaningless.",
+      w_color: "it is in colour", w_small: "it is very small", w_dark: "it is very dark", w_bright: "it is very bright",
+      w_features: "it is unlike the X-rays the models were trained on",
       vPos: "Leans towards pneumonia", vNeg: "Leans towards normal",
       fImage: "Image", fInput: "Input", fInputV: "Central square crop (224 px; part 1: 150 px gray)",
       cautionT: "Not for clinical use.",
@@ -282,6 +288,9 @@
       n_augmented: "الجزء 2: ResNet50 معزَّز", s_augmented: "نقل التعلّم، تعزيز قوي لظروف التصوير",
       acc: "دقة الاختبار", same: "كل النماذج تعطي الإجابة نفسها.", diff: "النماذج مختلفة في هذه الصورة.",
       pn: "التهاب رئوي", nm: "طبيعية",
+      oodMsg: "لا تبدو هذه الصورة أشعة سينية للصدر: {r}. قد تكون النتائج بلا معنى.",
+      w_color: "ملوّنة", w_small: "صغيرة جدًا", w_dark: "داكنة جدًا", w_bright: "فاتحة جدًا",
+      w_features: "تختلف كثيرًا عن الأشعة التي تدرّبت عليها النماذج",
       vPos: "يميل إلى التهاب رئوي", vNeg: "يميل إلى أنها طبيعية",
       fImage: "الصورة", fInput: "المدخلات", fInputV: "اقتصاص مربع مركزي (224 بكسل؛ الجزء 1: 150 بكسل رمادي)",
       cautionT: "غير مخصص للاستخدام السريري.",
@@ -340,6 +349,9 @@
       c.querySelector(".verdict").textContent = r.label === "PNEUMONIA" ? t("vPos") : t("vNeg");
       c.querySelector(".mid").textContent = t("threshold");
     });
+    const warn = $("oodWarn"), ws = d.warnings || [];
+    warn.hidden = ws.length === 0; $("cards").classList.toggle("dim", ws.length > 0);
+    warn.textContent = ws.length ? t("oodMsg").replace("{r}", ws.map(k => t("w_" + k)).join(lang() === "ar" ? "، " : ", ")) : "";
     const pos = d.results.filter(r => r.label === "PNEUMONIA").length, neg = d.results.length - pos;
     $("agree").textContent = (pos === 0 || neg === 0) ? t("same") : t("diff") + " " + t("pn") + ": " + pos + (lang() === "ar" ? "، " : ", ") + t("nm") + ": " + neg + ".";
   }

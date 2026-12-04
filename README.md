@@ -8,6 +8,26 @@ By Mohammad Khashab and Ali Rhayem.
 
 This is a course project, not a medical tool.
 
+## For the reviewer: what to look at
+
+You do not need to install or run anything to read the work: GitHub shows the notebooks with their outputs.
+
+1. `part1_summary.md`: summary of Part 1 (setup, what was done, results).
+2. `part1_cnn_from_scratch.ipynb`: Part 1, the CNN from scratch, with all the experiments.
+3. `part2_transfer_learning.ipynb`: Part 2, transfer learning with ResNet50 (frozen base, fine-tuning, tuning), with the observations.
+4. `results/`: metrics and predictions of each model on the test set (624 images).
+5. `app/`: the web page that runs the three models on one image, side by side (see "Test 1" below to run it).
+
+Test set results (the same 624 images for the three models):
+
+| Model | Accuracy | Recall | Specificity | AUC |
+|---|---|---|---|---|
+| Part 1: CNN from scratch | 79.6% | 97.4% | 50.0% | 0.904 |
+| Part 2: ResNet50, transfer learning | 84.6% | 99.5% | 59.8% | 0.955 |
+| Part 2: ResNet50 + acquisition augmentation | 92.1% | 99.2% | 80.3% | 0.982 |
+
+Validation accuracy is about 98% for all three, the test set comes from another source: this gap is analysed in the notebooks.
+
 ## What is in the repository
 
 | Path | What |
@@ -58,6 +78,8 @@ pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytor
 pip install -r requirements.txt
 jupyter notebook
 ```
+The saved Part 2 weights are in `app/models/`: to run the section that loads them, first copy them to `results/models/`
+(`mkdir results\models` then `copy app\models\part2_*.pt results\models\`).
 The notebooks download the dataset by themselves into `data/chest_xray` if it is missing
 ([Kaggle page](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)).
 Training the whole of Part 2 takes a long time. To only see the results, run the setup cells, the helpers of section 2
