@@ -4,7 +4,7 @@ By Mohammad Khashab and Ali Rhayem.
 
 - Part 1: CNN from scratch (`part1_cnn_from_scratch.ipynb`, summary in `part1_summary.md`)
 - Part 2: transfer learning with ResNet50 (`part2_transfer_learning.ipynb`)
-- A web page that runs the Part 2 model (`app/`)
+- A web page that runs the three models side by side: part 1, part 2 and part 2 with augmentation (`app/`)
 
 This is a course project, not a medical tool.
 
@@ -15,7 +15,7 @@ This is a course project, not a medical tool.
 | `part1_*`, `part2_transfer_learning.ipynb` | the notebooks, with outputs |
 | `splits/` | the train / val / test split used by both parts (do not change) |
 | `results/` | metrics and predictions of both parts |
-| `app/` | the web app (FastAPI) and its weights `app/models/part2_resnet50_tuned_aug.pt` |
+| `app/` | the web app (FastAPI) and the weights of the three models in `app/models/` |
 | `Dockerfile`, `docker-compose.yml` | notebooks and web app in Docker |
 | `README.txt` | notes of Part 1 (conventions shared by both parts) |
 
@@ -30,7 +30,7 @@ git lfs install
 git clone <URL of the repository>
 cd <folder>
 ```
-Check that `app/models/part2_resnet50_tuned_aug.pt` is about 94 MB. If it is a few lines of text, run `git lfs pull`.
+Check that the weight files in `app/models/` are about 7 MB (part 1) and 94 MB each (part 2). If they are a few lines of text, run `git lfs pull`.
 
 ## Test 1: the web page (5 minutes, no dataset needed)
 
@@ -70,7 +70,7 @@ With the dataset in `data/` and the venv active:
 pip install -r app\requirements.txt
 python app\check_app.py
 ```
-It must end with `OK`. It needs `results/models/part2_resnet50_tuned_aug.pt` or the copy in `app/models/`.
+It must end with `OK`. It needs the three weight files, in `app/models/` or in `results/models/`.
 
 ## Results (test set)
 

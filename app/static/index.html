@@ -128,6 +128,20 @@
   .gauge .tick { position: absolute; top: -5px; bottom: -5px; inset-inline-start: 50%; width: 2px; background: var(--ink); border-radius: 1px; }
   .scale { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
 
+  .cards { display: grid; gap: 12px; }
+  .card { border: 1px solid var(--rule); border-radius: 4px; padding: 12px 16px 10px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .card-head .c-name { font-weight: 650; font-size: .98rem; }
+  .card-head .c-acc { font-size: .8rem; color: var(--muted); }
+  .card .c-sub { margin: 2px 0 0; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+  .card .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .card .value { font-size: 2.3rem; }
+  .card .value small { font-size: 1.1rem; }
+  .card .verdict { margin: 0; font-size: .9rem; padding: 6px 12px; }
+  .card .gauge { margin: 8px 0 5px; }
+  .agree { margin-top: 12px; padding: 10px 14px; border-radius: 4px; font-size: .92rem; font-weight: 600; border: 1px solid var(--rule); border-inline-start-width: 4px; }
+  .agree.same { border-inline-start-color: var(--ok); }
+  .agree.diff { border-inline-start-color: var(--warn); }
   .errbox { background: var(--err-bg); color: var(--err); border-inline-start: 4px solid var(--err); border-radius: 3px; padding: 12px 14px; font-size: .95rem; }
 
   dl.facts { margin: 20px 0 0; border-top: 1px solid var(--rule); }
@@ -202,24 +216,20 @@
       </div>
 
       <div class="state" id="s-result">
-        <div class="reading" data-i18n="reading">Probability of pneumonia</div>
-        <div class="value" id="valueBox"><span class="ltr"><span id="num">0</span><small>%</small></span></div>
-        <div class="verdict" id="verdict"></div>
-        <div class="gauge"><div class="fill" id="fill"></div><div class="tick"></div></div>
-        <div class="scale"><span class="ltr">0%</span><span data-i18n="threshold">50% threshold</span><span class="ltr">100%</span></div>
+        <div class="cards" id="cards"></div>
+        <div class="agree" id="agree"></div>
       </div>
 
       <div class="state" id="s-error"><div class="errbox" id="errText" role="alert"></div></div>
 
       <dl class="facts">
         <div><dt data-i18n="fImage">Image</dt><dd id="fImage" dir="auto">-</dd></div>
-        <div><dt data-i18n="fModel">Model</dt><dd id="fModel" dir="ltr">-</dd></div>
-        <div><dt data-i18n="fInput">Input</dt><dd data-i18n="fInputV">Central square crop, 224 px</dd></div>
+        <div><dt data-i18n="fInput">Input</dt><dd data-i18n="fInputV">Central square crop (224 px; part 1: 150 px gray)</dd></div>
       </dl>
 
       <div class="caution">
         <strong data-i18n="cautionT">Not for clinical use.</strong>
-        <p data-i18n="cautionB">This is a student project. The result is not a diagnosis and must not guide any medical decision. On the project's test set the model was wrong on about 8% of the images, mostly normal X-rays flagged as pneumonia. It was trained on children's X-rays from one hospital, so other images can give wrong results.</p>
+        <p data-i18n="cautionB">This is a student project. The result is not a diagnosis and must not guide any medical decision. On the project's test set the models were wrong on about 20% (part 1), 15% (part 2) and 8% (part 2 augmented) of the images, mostly normal X-rays flagged as pneumonia. It was trained on children's X-rays from one hospital, so other images can give wrong results.</p>
       </div>
     </section>
   </div>
@@ -233,16 +243,21 @@
       dropTitle: "Drop a chest X-ray here", dropSub: "or click to choose a file. JPEG or PNG, up to 10 MB.",
       chooseAria: "Choose a chest X-ray image", analyse: "Analyse image", remove: "Remove image", credit: "Built by", course: "MLAI 504 course project",
       outputTitle: "Model output",
-      idle1: "Choose a frontal chest X-ray to get the model's estimate of the probability of pneumonia.",
+      idle1: "Choose a frontal chest X-ray to get the probability of pneumonia from each model of the project, side by side.",
       idle2: "The image is read in memory, analysed and discarded. Nothing is stored.",
       busyTitle: "Analysing the image", busySub: "This usually takes a few seconds.",
       step1: "Reading the image", step2: "Cropping to the central square", step3: "Normalizing the pixels",
-      step4: "Running the ResNet50 model", step5: "Computing the probability",
+      step4: "Running the models", step5: "Computing the probabilities",
       reading: "Probability of pneumonia", threshold: "50% threshold",
-      vPos: "The model leans towards pneumonia.", vNeg: "The model leans towards normal.",
-      fImage: "Image", fModel: "Model", fInput: "Input", fInputV: "Central square crop, 224 px",
+      n_part1: "Part 1: CNN from scratch", s_part1: "Trained from zero, 150 px gray images",
+      n_official: "Part 2: ResNet50", s_official: "Transfer learning, mild augmentation",
+      n_augmented: "Part 2: ResNet50, augmented", s_augmented: "Transfer learning, strong acquisition augmentation",
+      acc: "Test accuracy", same: "All the models give the same answer.", diff: "The models disagree on this image.",
+      pn: "Pneumonia", nm: "Normal",
+      vPos: "Leans towards pneumonia", vNeg: "Leans towards normal",
+      fImage: "Image", fInput: "Input", fInputV: "Central square crop (224 px; part 1: 150 px gray)",
       cautionT: "Not for clinical use.",
-      cautionB: "This is a student project. The result is not a diagnosis and must not guide any medical decision. On the project's test set the model was wrong on about 8% of the images, mostly normal X-rays flagged as pneumonia. It was trained on children's X-rays from one hospital, so other images can give wrong results.",
+      cautionB: "This is a student project. The result is not a diagnosis and must not guide any medical decision. On the project's test set the models were wrong on about 20% (part 1), 15% (part 2) and 8% (part 2 augmented) of the images, mostly normal X-rays flagged as pneumonia. It was trained on children's X-rays from one hospital, so other images can give wrong results.",
       theme: "Change theme", light: "Light", dark: "Dark", langBtn: "عربي",
       eType: "That file is not a JPEG or PNG image. Choose another file.",
       eSize: "That file is larger than 10 MB. Choose a smaller image.",
@@ -256,16 +271,21 @@
       dropTitle: "اسحب صورة أشعة الصدر إلى هنا", dropSub: "أو اضغط لاختيار ملف. صيغة JPEG أو PNG، حتى 10 ميغابايت.",
       chooseAria: "اختيار صورة أشعة سينية للصدر", analyse: "تحليل الصورة", remove: "إزالة الصورة", credit: "إعداد", course: "مشروع مقرر MLAI 504",
       outputTitle: "نتيجة النموذج",
-      idle1: "اختر صورة أشعة سينية أمامية للصدر لتحصل على تقدير النموذج لاحتمال الإصابة بالالتهاب الرئوي.",
+      idle1: "اختر صورة أشعة سينية أمامية للصدر لتحصل على احتمال الإصابة بالالتهاب الرئوي من كل نموذج في المشروع جنبًا إلى جنب.",
       idle2: "تُقرأ الصورة في الذاكرة وتُحلَّل ثم تُحذف. لا يُحفظ أي شيء.",
       busyTitle: "جارٍ تحليل الصورة", busySub: "يستغرق هذا عادةً بضع ثوانٍ.",
       step1: "قراءة الصورة", step2: "اقتصاص المربع المركزي", step3: "تطبيع قيم البكسل",
-      step4: "تشغيل نموذج ResNet50", step5: "حساب الاحتمال",
+      step4: "تشغيل النماذج", step5: "حساب الاحتمالات",
       reading: "احتمال الإصابة بالالتهاب الرئوي", threshold: "الحدّ 50%",
-      vPos: "يميل النموذج إلى وجود التهاب رئوي.", vNeg: "يميل النموذج إلى أن الصورة طبيعية.",
-      fImage: "الصورة", fModel: "النموذج", fInput: "المدخلات", fInputV: "اقتصاص مربع مركزي، 224 بكسل",
+      n_part1: "الجزء 1: شبكة CNN من الصفر", s_part1: "مدرَّبة من الصفر على صور رمادية 150 بكسل",
+      n_official: "الجزء 2: ResNet50", s_official: "نقل التعلّم، تعزيز خفيف",
+      n_augmented: "الجزء 2: ResNet50 معزَّز", s_augmented: "نقل التعلّم، تعزيز قوي لظروف التصوير",
+      acc: "دقة الاختبار", same: "كل النماذج تعطي الإجابة نفسها.", diff: "النماذج مختلفة في هذه الصورة.",
+      pn: "التهاب رئوي", nm: "طبيعية",
+      vPos: "يميل إلى التهاب رئوي", vNeg: "يميل إلى أنها طبيعية",
+      fImage: "الصورة", fInput: "المدخلات", fInputV: "اقتصاص مربع مركزي (224 بكسل؛ الجزء 1: 150 بكسل رمادي)",
       cautionT: "غير مخصص للاستخدام السريري.",
-      cautionB: "هذا مشروع دراسي. النتيجة ليست تشخيصًا ولا يجوز الاعتماد عليها في أي قرار طبي. على مجموعة الاختبار الخاصة بالمشروع أخطأ النموذج في نحو 8% من الصور، وغالبًا باعتبار صور طبيعية التهابًا رئويًا. وقد تدرّب على صور أشعة صدر لأطفال من مستشفى واحد، لذلك قد تكون النتائج خاطئة مع صور أخرى.",
+      cautionB: "هذا مشروع دراسي. النتيجة ليست تشخيصًا ولا يجوز الاعتماد عليها في أي قرار طبي. على مجموعة الاختبار الخاصة بالمشروع أخطأت النماذج في نحو 20% (الجزء 1) و15% (الجزء 2) و8% (الجزء 2 المعزَّز) من الصور، وغالبًا باعتبار صور طبيعية التهابًا رئويًا. وقد تدرّب على صور أشعة صدر لأطفال من مستشفى واحد، لذلك قد تكون النتائج خاطئة مع صور أخرى.",
       theme: "تبديل المظهر", light: "فاتح", dark: "داكن", langBtn: "English",
       eType: "هذا الملف ليس صورة JPEG أو PNG. اختر ملفًا آخر.",
       eSize: "حجم الملف أكبر من 10 ميغابايت. اختر صورة أصغر.",
@@ -282,7 +302,7 @@
   const states = ["idle", "busy", "result", "error"];
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const MIN_MS = 2200;                       // keeps the analysis animation visible long enough to read
-  const view = { state: "idle", result: null, errKey: null, model: null, file: null };
+  const view = { state: "idle", result: null, errKey: null, file: null };
   let chosen = null, busy = false;
 
   const lang = () => root.lang;
@@ -303,13 +323,25 @@
       : "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z");
     // parts that depend on the current result / file
     $("fImage").textContent = view.file ? view.file.name + " (" + (view.file.size / 1024).toFixed(0) + " KB)" : t("none");
-    $("fModel").textContent = view.model || t("none");
     if (view.errKey) $("errText").textContent = t(view.errKey);
-    if (view.result) {
-      const positive = view.result.label === "PNEUMONIA";
-      $("verdict").textContent = positive ? t("vPos") : t("vNeg");
-    }
+    if (view.result) paintCards();
     preview.alt = view.file ? view.file.name : "";
+  }
+
+  const pctText = p => (p * 100).toFixed(1);
+
+  function paintCards() {                                   // texts of the result cards (language dependent)
+    const d = view.result;
+    d.results.forEach((r, i) => {
+      const c = $("cards").children[i];
+      c.querySelector(".c-name").textContent = t("n_" + r.id);
+      c.querySelector(".c-sub").textContent = t("s_" + r.id);
+      c.querySelector(".c-acc").innerHTML = t("acc") + ' <span class="ltr">' + pctText(r.test_accuracy) + '%</span>';
+      c.querySelector(".verdict").textContent = r.label === "PNEUMONIA" ? t("vPos") : t("vNeg");
+      c.querySelector(".mid").textContent = t("threshold");
+    });
+    const pos = d.results.filter(r => r.label === "PNEUMONIA").length, neg = d.results.length - pos;
+    $("agree").textContent = (pos === 0 || neg === 0) ? t("same") : t("diff") + " " + t("pn") + ": " + pos + (lang() === "ar" ? "، " : ", ") + t("nm") + ": " + neg + ".";
   }
 
   function setLang(l) {
@@ -320,8 +352,6 @@
   $("themeBtn").addEventListener("click", () => setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
 
   function fail(key) { view.errKey = key; view.result = null; $("errText").textContent = t(key); showState("error"); }
-
-  fetch("/health").then(r => r.ok ? r.json() : Promise.reject()).then(d => { view.model = d.model; renderText(); }).catch(() => {});
 
   function choose(file) {
     if (busy || !file) return;
@@ -383,21 +413,33 @@
   }
 
   function showResult(d) {
-    view.result = d; view.errKey = null; if (d.model) view.model = d.model;
-    const pct = d.probability_pneumonia * 100, positive = d.label === "PNEUMONIA";
-    $("verdict").className = "verdict " + (positive ? "warn" : "ok");
-    $("valueBox").className = "value " + (positive ? "warn" : "ok");
-    const fill = $("fill"); fill.style.background = positive ? "var(--warn)" : "var(--ok)"; fill.style.width = "0";
+    view.result = d; view.errKey = null;
+    const box = $("cards"); box.textContent = "";
+    d.results.forEach(r => {
+      const positive = r.label === "PNEUMONIA", cls = positive ? "warn" : "ok";
+      const c = document.createElement("article"); c.className = "card";
+      c.innerHTML = '<div class="card-head"><span class="c-name"></span><span class="c-acc"></span></div>' +
+        '<p class="c-sub"></p>' +
+        '<div class="row"><div class="value ' + cls + '"><span class="ltr"><span class="num">0</span><small>%</small></span></div>' +
+        '<div class="verdict ' + cls + '"></div></div>' +
+        '<div class="gauge"><div class="fill" style="width:0;background:var(--' + cls + ')"></div><div class="tick"></div></div>' +
+        '<div class="scale"><span class="ltr">0%</span><span class="mid"></span><span class="ltr">100%</span></div>';
+      box.appendChild(c);
+    });
+    const nPos = d.results.filter(r => r.label === "PNEUMONIA").length;
+    $("agree").className = "agree " + (nPos === 0 || nPos === d.results.length ? "same" : "diff");
     renderText(); showState("result");
-    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct.toFixed(1) + "%"; }));
-    const num = $("num");
-    if (reduce) { num.textContent = pct.toFixed(1); return; }
-    const t0 = performance.now(), dur = 800;
-    (function tick(now) {
-      const k = Math.min(1, (now - t0) / dur), eased = 1 - Math.pow(1 - k, 3);
-      num.textContent = (pct * eased).toFixed(1);
-      if (k < 1) requestAnimationFrame(tick);
-    })(t0);
+    d.results.forEach((r, i) => {
+      const c = box.children[i], pct = r.probability_pneumonia * 100, fill = c.querySelector(".fill"), num = c.querySelector(".num");
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct.toFixed(1) + "%"; }));
+      if (reduce) { num.textContent = pct.toFixed(1); return; }
+      const t0 = performance.now(), dur = 800;
+      (function tick(now) {
+        const k = Math.min(1, (now - t0) / dur), eased = 1 - Math.pow(1 - k, 3);
+        num.textContent = (pct * eased).toFixed(1);
+        if (k < 1) requestAnimationFrame(tick);
+      })(t0);
+    });
   }
 
   go.addEventListener("click", analyse);

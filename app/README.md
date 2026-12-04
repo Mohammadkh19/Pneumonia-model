@@ -1,22 +1,30 @@
-# Pneumonia classifier: web interface (MIAI 504, part 2)
+# Pneumonia classifier: web interface (MIAI 504)
 
-A small web app around the ResNet50 of the notebook. You upload a chest X-ray and it returns the probability of pneumonia.
+A small web app around the three models of the project. You upload a chest X-ray and it shows the probability of
+pneumonia given by each model, side by side, with its test accuracy, and whether the models agree:
 
-**This is a course project, not a medical tool.** The result is not a diagnosis. On the test set of the project the model
-was wrong on about 8% of the images, mostly normal X-rays predicted as pneumonia.
+- part 1: the CNN from scratch (`part1_cnn_a_shape_weights`, 150 px gray)
+- part 2: ResNet50 transfer learning (`part2_resnet50_tuned`, 224 px RGB)
+- part 2 with the acquisition augmentation (`part2_resnet50_tuned_aug`)
+
+**This is a course project, not a medical tool.** The result is not a diagnosis. On the test set of the project the
+models were wrong on about 20% (part 1), 15% (part 2) and 8% (part 2 augmented) of the images, mostly normal X-rays
+predicted as pneumonia.
 
 ## Files
 
 | File | What |
 |---|---|
 | `main.py` | the API (FastAPI): `GET /` page, `POST /predict`, `GET /health` |
-| `static/index.html` | the upload page (no external libraries) |
-| `models/` | the weights (`part2_resnet50_tuned_aug.pt`, about 94 MB). In git through Git LFS (see `.gitattributes` at the root) |
+| `static/index.html` | the upload page (no external libraries, English and Arabic, light and dark) |
+| `models/` | the weights of the three models: `part1_cnn_a_shape_weights.pt` (about 7 MB) and the two `part2_*.pt` (about 94 MB each). In git through Git LFS (see `.gitattributes` at the root) |
 | `Dockerfile`, `requirements.txt` | the image (CPU only) |
-| `check_app.py` | checks that the app gives the same probabilities as the notebook |
+| `check_app.py` | checks that the app gives the same probabilities as the notebooks |
 
-The preprocessing is the one of the notebook: central square crop, 224 x 224 RGB, ImageNet normalization. The model is
-`part2_resnet50_tuned_aug` by default (`MODEL_NAME=part2_resnet50_tuned` selects the official one).
+The preprocessing is the one of each notebook. Part 2: central square crop, 224 x 224 RGB, ImageNet normalization.
+Part 1: central square crop, 150 x 150 gray, z-score with the mean / std of the training set.
+If a weights file is missing the app starts with the others (the page shows one card per model found).
+`POST /predict` returns a `results` list with one entry per model, and `agree`.
 
 ## Run it without Docker (venv of the project)
 
@@ -28,13 +36,13 @@ uvicorn main:app --port 8000
 ```
 Open http://localhost:8000. The weights are searched in `app/models/` and then in `results/models/`.
 
-## Check it against the notebook
+## Check it against the notebooks
 
 From the project folder, with the venv active:
 ```
 python app\check_app.py
 ```
-It sends 10 test images and compares with the probabilities saved by the notebook. It must print `OK`.
+It sends 10 test images and compares the three models with the probabilities saved by the notebooks. It must print `OK`.
 
 ## Run it with Docker
 
@@ -47,10 +55,10 @@ docker run --rm -p 8000:8000 pneumonia-app
 ## Deploy
 
 The image reads the port from `$PORT`, so it works on Hugging Face Spaces (Docker), Render, Fly.io or Railway.
-The weights (94 MB) are in git through Git LFS (`app/models/*.pt`).
-Use the CPU plan: the app predicts one image at a time and needs about 1 GB of memory.
+The weights (about 200 MB in total) are in git through Git LFS (`app/models/*.pt`).
+Use the CPU plan: the app predicts one image at a time and needs about 1.5 GB of memory with the three models.
 Do not put the dataset in the repository.
 
 ## What the app does with your image
 
-It is read in memory, resized, given to the model and thrown away. Nothing is saved on disk or logged.
+It is read in memory, resized, given to the models and thrown away. Nothing is saved on disk or logged.
