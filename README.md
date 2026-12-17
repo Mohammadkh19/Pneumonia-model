@@ -12,11 +12,10 @@ This is a course project, not a medical tool.
 
 You do not need to install or run anything to read the work: GitHub shows the notebooks with their outputs.
 
-1. `part1_summary.md`: summary of Part 1 (setup, what was done, results).
-2. `part1_cnn_from_scratch.ipynb`: Part 1, the CNN from scratch, with all the experiments.
-3. `part2_transfer_learning.ipynb`: Part 2, transfer learning with ResNet50 (frozen base, fine-tuning, tuning), with the observations.
-4. `results/`: metrics and predictions of each model on the test set (624 images).
-5. `app/`: the web page that runs the three models on one image, side by side (see "Test 1" below to run it).
+1. **`MIAI504_final_notebook.ipynb`: the final notebook with everything** (Part 1, Part 2, the comparison of both parts, the conclusion and the references). It starts with a table that shows where each point of the specification is covered.
+2. `results/`: metrics and predictions of each model on the test set (624 images).
+3. `app/`: the web page that runs the three models on one image, side by side (see "Test 1" below to run it).
+4. The two parts are also kept as separate notebooks: `part1_cnn_from_scratch.ipynb` (with `part1_summary.md`) and `part2_transfer_learning.ipynb`.
 
 Test set results (the same 624 images for the three models):
 
@@ -32,7 +31,8 @@ Validation accuracy is about 98% for all three, the test set comes from another 
 
 | Path | What |
 |---|---|
-| `part1_*`, `part2_transfer_learning.ipynb` | the notebooks, with outputs |
+| `MIAI504_final_notebook.ipynb` | the final notebook (both parts, comparison, conclusion), with outputs |
+| `part1_*`, `part2_transfer_learning.ipynb` | the two parts as separate notebooks, with outputs |
 | `splits/` | the train / val / test split used by both parts (do not change) |
 | `results/` | metrics and predictions of both parts |
 | `app/` | the web app (FastAPI) and the weights of the three models in `app/models/` |
