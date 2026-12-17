@@ -1,0 +1,5 @@
+Project: Pneumonia Detection from Chest X-rays (MIAI 504 - Application of Neural Networks and Deep Learning)
+
+1. ID: 0000 | First name: Mohammad | Last name: Khashab | Master: AI
+2. ID: 10335 | First name: Ali | Last name: Rhayem | Master: AIDE
+3. ID: 0000 | (no third student)

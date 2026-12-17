@@ -11,3 +11,8 @@ results/models/
 *.pt
 *.pth
 !app/models/*.pt
+
+# not part of the project
+Claude outputs/
+MIAI504_final_notebook.ipynb
+Submission/*.zip

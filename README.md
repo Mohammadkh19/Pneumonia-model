@@ -2,9 +2,10 @@
 
 By Mohammad Khashab and Ali Rhayem.
 
-- Part 1: CNN from scratch (`part1_cnn_from_scratch.ipynb`, summary in `part1_summary.md`)
-- Part 2: transfer learning with ResNet50 (`part2_transfer_learning.ipynb`)
-- A web page that runs the three models side by side: part 1, part 2 and part 2 with augmentation (`app/`)
+- **Submission files are in `Submission/`**: the presentation, the 2 notebooks (they run on Google Colab and download the dataset by themselves) and the text file with the students.
+- Notebook 1: CNN from scratch (`Submission/Notebook_1_CNN_from_scratch.ipynb`), by Ali Rhayem
+- Notebook 2: transfer learning with ResNet50 (`Submission/Notebook_2_Fine_tuning_ResNet50.ipynb`), by Mohammad Khashab
+- Extra: a web page that runs the three models side by side: part 1, part 2 and part 2 with augmentation (`app/`)
 
 This is a course project, not a medical tool.
 
@@ -12,10 +13,10 @@ This is a course project, not a medical tool.
 
 You do not need to install or run anything to read the work: GitHub shows the notebooks with their outputs.
 
-1. **`MIAI504_final_notebook.ipynb`: the final notebook with everything** (Part 1, Part 2, the comparison of both parts, the conclusion and the references). It starts with a table that shows where each point of the specification is covered.
+1. **`Submission/`**: `Presentation_Pneumonia_Detection.pptx` (start here), `Notebook_1_CNN_from_scratch.ipynb`, `Notebook_2_Fine_tuning_ResNet50.ipynb` and `Project_Info.txt`. Every code cell has a text that explains it, and the notebooks show their outputs. To run them: open each notebook in Google Colab (Runtime > T4 GPU > Run all); nothing has to be uploaded, the dataset is downloaded by the code.
 2. `results/`: metrics and predictions of each model on the test set (624 images).
 3. `app/`: the web page that runs the three models on one image, side by side (see "Test 1" below to run it).
-4. The two parts are also kept as separate notebooks: `part1_cnn_from_scratch.ipynb` (with `part1_summary.md`) and `part2_transfer_learning.ipynb`.
+4. The versions of the two notebooks that were run on our own computers (they produced `results/` and the weights of the app) are `part1_cnn_from_scratch.ipynb` (with `part1_summary.md`) and `part2_transfer_learning.ipynb`.
 
 Test set results (the same 624 images for the three models):
 
@@ -31,8 +32,8 @@ Validation accuracy is about 98% for all three, the test set comes from another 
 
 | Path | What |
 |---|---|
-| `MIAI504_final_notebook.ipynb` | the final notebook (both parts, comparison, conclusion), with outputs |
-| `part1_*`, `part2_transfer_learning.ipynb` | the two parts as separate notebooks, with outputs |
+| `Submission/` | the files given to the teacher: presentation, 2 Colab notebooks, text file with the students |
+| `part1_*`, `part2_transfer_learning.ipynb` | the notebooks as run on our computers (they produced `results/` and the app weights) |
 | `splits/` | the train / val / test split used by both parts (do not change) |
 | `results/` | metrics and predictions of both parts |
 | `app/` | the web app (FastAPI) and the weights of the three models in `app/models/` |
